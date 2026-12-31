@@ -335,6 +335,7 @@ color:#fff;font-size:14px;font-weight:650;font-family:inherit}
 .topbar{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;
 padding:12px 0 10px;background:linear-gradient(var(--bg) 80%,rgba(243,246,241,0))}
 .topbar h1{margin:0;font-size:18px;font-weight:800;letter-spacing:.3px}
+.topacts{display:flex;gap:6px}
 .ghost{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;
 padding:6px 14px;font-size:12px;font-weight:650}
 .warnbar{background:#fff3e0;color:#b45309;border:1px solid #f3d9b5;border-radius:10px;
@@ -566,7 +567,7 @@ font-size:12px;margin:0 0 6px}
 </div>
 </div>
 <div class="app">
-<header class="topbar"><h1>天大日程</h1><button id="todayBtn" class="ghost">今天</button></header>
+<header class="topbar"><h1>天大日程</h1><div class="topacts"><button id="refreshBtn" class="ghost">刷新</button><button id="todayBtn" class="ghost">今天</button></div></header>
 <div id="warnBar" class="warnbar" style="display:none"></div>
 <div id="focus" class="focus" style="display:none"></div>
 
@@ -780,6 +781,7 @@ let editingLongMilestones = [];
 let editingColorKey = null;
 let pickMonth = "";
 let pickedDates = [];
+let renderedDay = todayStr();
 
 /* ---------- 事项 ---------- */
 function actKey(a) { return "a:" + (a.url || a.title); }
@@ -1731,6 +1733,24 @@ function showToast(text, undo) {
 
 /* ---------- 事件 ---------- */
 $("todayBtn").onclick = () => { selectedDate = todayStr(); monthAnchor = firstOfMonth(selectedDate); detailTab = "day"; focusOpen = false; renderSchedule(); };
+$("refreshBtn").onclick = () => {
+  const u = new URL(location.href);
+  u.searchParams.set("v", String(Date.now()));
+  location.href = u.href;
+};
+function checkDayRollover() {
+  const now = todayStr();
+  if (now === renderedDay) return;
+  renderedDay = now;
+  selectedDate = now;
+  monthAnchor = firstOfMonth(now);
+  detailTab = "day";
+  focusOpen = false;
+  if (viewTab === "schedule") renderSchedule();
+}
+setInterval(checkDayRollover, 30000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) checkDayRollover(); });
+window.addEventListener("focus", checkDayRollover);
 $("prevMonth").onclick = () => shiftMonth(-1);
 $("nextMonth").onclick = () => shiftMonth(1);
 document.querySelectorAll(".dtab").forEach(b => { b.onclick = () => { detailTab = b.dataset.tab; renderDetail(); }; });
